@@ -1,4 +1,3 @@
-import { handle } from "hono/cloudflare-pages";
 import type { FC } from "hono/jsx";
 
 export const Layout: FC = (props) => (
