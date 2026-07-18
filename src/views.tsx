@@ -1,3 +1,4 @@
+import { handle } from "hono/cloudflare-pages";
 import type { FC } from "hono/jsx";
 
 export const Layout: FC = (props) => (
@@ -27,5 +28,19 @@ export const SetupForm: FC = () => (
       </fieldset>
       <input type="submit" value="Setup" />
     </form>
+  </>
+);
+
+export interface ProfiileProps {
+  name: string;
+  handle: string;
+}
+
+export const Profile: FC<ProfiileProps> = ({ name, handle }) => (
+  <>
+    <hgroup>
+      <h1>{name}</h1>
+      <p style="user-select: all;">{handle}</p>
+    </hgroup>
   </>
 );
