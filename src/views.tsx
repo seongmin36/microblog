@@ -24,6 +24,9 @@ export const SetupForm: FC = () => (
           Username{" "}
           <input type="text" name="username" required maxlength={50} pattern="^[a-z0-9_\-]+$" />
         </label>
+        <label>
+          Name <input type="text" name="name" required />
+        </label>
       </fieldset>
       <input type="submit" value="Setup" />
     </form>
