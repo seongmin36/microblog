@@ -22,3 +22,9 @@ export interface Key {
   public_key: string;
   created: string;
 }
+
+export interface Follow {
+  following_id: number;
+  follwer_id: number;
+  created: string;
+}
