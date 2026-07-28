@@ -25,6 +25,6 @@ export interface Key {
 
 export interface Follow {
   following_id: number;
-  follwer_id: number;
+  follower_id: number;
   created: string;
 }
