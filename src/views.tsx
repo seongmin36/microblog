@@ -1,5 +1,5 @@
 import type { FC } from "hono/jsx";
-import type { Actor, User } from "./schema.ts";
+import type { Actor, Post, User } from "./schema.ts";
 
 export const Layout: FC = (props) => (
   <html lang="en">
@@ -34,14 +34,14 @@ export const SetupForm: FC = () => (
   </>
 );
 
-export interface ProfiileProps {
+export interface ProfileProps {
   name: string;
   username: string;
   handle: string;
   followers: number;
 }
 
-export const Profile: FC<ProfiileProps> = ({ name, username, handle, followers }) => (
+export const Profile: FC<ProfileProps> = ({ name, username, handle, followers }) => (
   <>
     <hgroup>
       <h1>
@@ -125,3 +125,36 @@ export const Home: FC<HomeProps> = ({ user }) => {
     </>
   );
 };
+
+export interface PostPageProps extends ProfileProps, PostViewProps {}
+
+export const PostPage: FC<PostPageProps> = (props) => (
+  <>
+    <Profile
+      name={props.name}
+      username={props.username}
+      handle={props.handle}
+      followers={props.followers}
+    />
+    <PostView post={props.post} />
+  </>
+);
+
+export interface PostViewProps {
+  post: Post & Actor;
+}
+
+export const PostView: FC<PostViewProps> = ({ post }) => (
+  <article>
+    <header>
+      <ActorLink actor={post} />
+    </header>
+    {/* biome-ignore lint/security/noDangerouslySetInnerHtml: */}
+    <div dangerouslySetInnerHTML={{ __html: post.content }} />
+    <footer>
+      <a href={post.url ?? post.uri}>
+        <time datetime={new Date(post.created).toISOString()}>{post.created}</time>
+      </a>
+    </footer>
+  </article>
+);
