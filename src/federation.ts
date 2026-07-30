@@ -14,7 +14,7 @@ import { getLogger } from "@logtape/logtape";
 import { InProcessMessageQueue, MemoryKvStore } from "@fedify/fedify";
 import db from "./db.ts";
 import type { Actor, Key, Post, User } from "./schema.ts";
-import { Temporal } from "@js-temporal/polyfill/global";
+import { Temporal } from "temporal-polyfill";
 
 const logger = getLogger("microblog");
 
