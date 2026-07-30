@@ -2,14 +2,33 @@
 import { Hono } from "hono";
 import { federation } from "@fedify/hono";
 import fedi from "./federation.ts";
-import { FollowerList, Layout, Profile, SetupForm } from "./views.tsx";
+import { FollowerList, Home, Layout, Profile, SetupForm } from "./views.tsx";
 import db from "./db.ts";
 import type { Actor, User } from "./schema.ts";
 
 const app = new Hono();
 app.use(federation(fedi, () => undefined));
 
-app.get("/", (c) => c.text("Hello, Fedify!"));
+app.get("/", (c) => {
+  const user = db
+    .prepare<unknown[], User & Actor>(
+      `
+    SELECT users.*, actors.*
+    FROM users
+    JOIN actors ON users.id = actors.user_id
+    LIMIT 1
+    `,
+    )
+    .get();
+
+  if (user == null) return c.redirect("/setup");
+
+  return c.html(
+    <Layout>
+      <Home user={user} />
+    </Layout>,
+  );
+});
 
 app.get("/setup", (c) => {
   const user = db

@@ -1,5 +1,5 @@
 import type { FC } from "hono/jsx";
-import type { Actor } from "./schema.ts";
+import type { Actor, User } from "./schema.ts";
 
 export const Layout: FC = (props) => (
   <html lang="en">
@@ -97,6 +97,31 @@ export const ActorLink: FC<ActorLinkProps> = ({ actor }) => {
         </a>
         )
       </small>
+    </>
+  );
+};
+
+export interface HomeProps {
+  user: User & Actor;
+}
+
+export const Home: FC<HomeProps> = ({ user }) => {
+  return (
+    <>
+      <hgroup>
+        <h1>{user.name}'s Microblog</h1>
+        <p>
+          <a href={`/users/${user.username}`}>{user.name}'s Profile</a>
+        </p>
+      </hgroup>
+      <form method="post" action={`/users/${user.username}/posts`}>
+        <fieldset>
+          <label>
+            <textarea name="content" required placeholder="What's up?"></textarea>
+          </label>
+        </fieldset>
+        <input type="submit" value="Post" />
+      </form>
     </>
   );
 };
