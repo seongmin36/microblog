@@ -103,11 +103,11 @@ export const ActorLink: FC<ActorLinkProps> = ({ actor }) => {
   );
 };
 
-export interface HomeProps {
+export interface HomeProps extends PostListProps {
   user: User & Actor;
 }
 
-export const Home: FC<HomeProps> = ({ user }) => {
+export const Home: FC<HomeProps> = ({ user, posts }) => {
   return (
     <>
       <hgroup>
@@ -135,6 +135,7 @@ export const Home: FC<HomeProps> = ({ user }) => {
           </label>
         </fieldset>
         <input type="submit" value="Post" />
+        <PostList posts={posts} />
       </form>
     </>
   );
