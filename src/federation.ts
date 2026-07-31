@@ -8,6 +8,8 @@ import {
   Person,
   PUBLIC_COLLECTION,
   Undo,
+  isActor,
+  type Actor as APActor,
   type Recipient,
 } from "@fedify/vocab";
 import { getLogger } from "@logtape/logtape";
@@ -134,31 +136,7 @@ federation
       logger.debug("Failed to find the actor to follow in the database: {object}", { object });
       return;
     }
-    const followerId = db
-      .prepare<unknown[], Actor>(
-        `
-      -- 팔로워 액터 레코드를 새로 추가하거나 이미 있으면 갱신
-      INSERT INTO actors (uri, handle, name, inbox_url, shared_inbox_url, url)
-        VALUES (?, ?, ?, ?, ?, ?)
-        ON CONFLICT (uri) DO UPDATE SET
-          handle = excluded.handle,
-          name = excluded.name,
-          inbox_url = excluded.inbox_url,
-          shared_inbox_url = excluded.shared_inbox_url,
-          url = excluded.url
-        WHERE
-          actors.uri = excluded.uri
-        RETURNING *
-      `,
-      )
-      .get(
-        follower.id.href,
-        await getActorHandle(follower),
-        follower.name?.toString(),
-        follower.inboxId.href,
-        follower.endpoints?.sharedInbox?.href,
-        follower.url?.href,
-      )?.id;
+    const followerId = (await persistActor(follower))?.id;
     db.prepare("INSERT INTO follows (following_id, follower_id) VALUES (?, ?)").run(
       followingId,
       followerId,
@@ -188,6 +166,32 @@ federation
       ) AND follower_id = (SELECT id FROM actors WHERE uri = ?)
       `,
     ).run(parsed.identifier, undo.actorId.href);
+  })
+  .on(Accept, async (ctx, accept) => {
+    const follow = await accept.getObject();
+    if (!(follow instanceof Follow)) return;
+    const following = await accept.getActor();
+    if (!isActor(following)) return;
+    const follower = follow.actorId;
+    if (follower == null) return;
+    const parsed = ctx.parseUri(follower);
+    if (parsed == null || parsed.type !== "actor") return;
+    const followingId = (await persistActor(following))?.id;
+    if (followingId == null) return;
+    db.prepare(
+      `
+      INSERT INTO follows (following_id, follower_id)
+      VALUES (
+        ?,
+        (
+          SELECT actors.id
+          FROM actors
+          JOIN users ON actors.user_id = users.id
+          WHERE users.username = ?
+        )
+      )
+      `,
+    ).run(followingId, parsed.identifier);
   });
 
 federation
@@ -255,5 +259,40 @@ federation.setObjectDispatcher(Note, "/users/{identifier}/posts/{id}", (ctx, val
     url: ctx.getObjectUri(Note, values),
   });
 });
+
+// 인자로 들어온 액터 객체에 해당하는 레코드를 actors 테이블에 추가
+async function persistActor(actor: APActor): Promise<Actor | null> {
+  if (actor.id == null || actor.inboxId == null) {
+    logger.debug("Actor is missing required fields: {actor}", { actor });
+    return null;
+  }
+  return (
+    db
+      .prepare<unknown[], Actor>(
+        `
+      -- 액터 레코드를 새로 추가하거나 이미 있으면 갱신
+      INSERT INTO actors (uri, handle, name, inbox_url, shared_inbox_url, url)
+      VALUES (?, ?, ?, ?, ?, ?)
+      ON CONFLICT (uri) DO UPDATE SET
+        handle = excluded.handle,
+        name = excluded.name,
+        inbox_url = excluded.inbox_url,
+        shared_inbox_url = excluded.shared_inbox_url,
+        url = excluded.url
+      WHERE
+        actors.uri = excluded.uri
+      RETURNING *
+      `,
+      )
+      .get(
+        actor.id.href,
+        await getActorHandle(actor),
+        actor.name?.toString(),
+        actor.inboxId.href,
+        actor.endpoints?.sharedInbox?.href,
+        actor.url?.href,
+      ) ?? null
+  );
+}
 
 export default federation;
