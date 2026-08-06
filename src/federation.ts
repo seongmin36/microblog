@@ -120,6 +120,7 @@ federation
       return;
     }
     const follower = await follow.getActor();
+    console.log({ follower });
     if (follower?.id == null || follower.inboxId == null) {
       logger.debug("The Follow object does not have an actor: {follow}", { follow });
       return;
@@ -147,6 +148,7 @@ federation
       to: follow.actorId,
       object: follow,
     });
+    console.log({ accept });
     await ctx.sendActivity(object, follower, accept);
   })
   .on(Undo, async (ctx, undo) => {
@@ -169,15 +171,30 @@ federation
     ).run(parsed.identifier, undo.actorId.href);
   })
   .on(Accept, async (ctx, accept) => {
-    const follow = await accept.getObject();
+    console.log({ accept });
+    let follow;
+    try {
+      follow = await accept.getObject({ crossOrigin: "trust" });
+    } catch (e) {
+      console.log({ e });
+      throw e;
+    }
+    console.log({ follow });
     if (!(follow instanceof Follow)) return;
     const following = await accept.getActor();
+    console.log({ following });
     if (!isActor(following)) return;
     const follower = follow.actorId;
+    console.log({ follower });
+
     if (follower == null) return;
     const parsed = ctx.parseUri(follower);
+    console.log({ parsed });
+
     if (parsed == null || parsed.type !== "actor") return;
     const followingId = (await persistActor(following))?.id;
+    console.log({ followingId });
+
     if (followingId == null) return;
     db.prepare(
       `
